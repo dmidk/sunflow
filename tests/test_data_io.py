@@ -514,7 +514,7 @@ class TestCorruptAndIncompleteInput:
         xr.Dataset(
             {"sds": (["row", "col"], np.zeros((3, 4)))},
             coords={"row": np.arange(3.0), "col": np.arange(4.0)},
-        ).to_netcdf(tmp_path / "DWD_202603091200.nc")
+        ).to_netcdf(tmp_path / "DWD_202603091200.nc", engine="h5netcdf")
 
         with pytest.raises(RuntimeError, match="Could not find coordinates"):
             check_current_data_existence_file(

@@ -49,9 +49,25 @@ LONGITUDES = np.arange(2.0, 20.0, 0.4)
 
 
 def cloud_field(shape, offset):
-    """A diagonal cloud pattern displaced by `offset`, as a fraction of clearsky."""
+    """A textured cloud field translated by `offset`, as a fraction of clearsky.
+
+    Superposing three waves at different angles and wavelengths gives the
+    optical flow distinguishable features to track. A single sinusoid is
+    translation-invariant along its own crests, which leaves the motion
+    vectors degenerate and makes pysteps' outlier detection warn about
+    singular covariance matrices.
+    """
     rows, cols = np.meshgrid(np.arange(shape[0]), np.arange(shape[1]), indexing="ij")
-    return 0.5 + 0.35 * np.sin((rows + cols - 3.0 * offset) / 5.0)
+    translated_rows = rows - offset
+    translated_cols = cols - 2.0 * offset
+
+    field = (
+        0.5
+        + 0.18 * np.sin((translated_rows + translated_cols) / 4.0)
+        + 0.12 * np.cos((2.0 * translated_rows - translated_cols) / 7.0)
+        + 0.08 * np.sin((3.0 * translated_rows + 2.0 * translated_cols) / 11.0)
+    )
+    return np.clip(field, 0.05, 0.9)
 
 
 def write_timestep_file(directory, time_step, offset=0.0):
@@ -65,7 +81,11 @@ def write_timestep_file(directory, time_step, offset=0.0):
         },
         coords={"lat": LATITUDES, "lon": LONGITUDES},
     )
-    ds.to_netcdf(directory / f"DWD_{time_step.strftime('%Y%m%d%H%M')}.nc")
+    # h5netcdf writes the same NETCDF4 format the default engine reads, but
+    # without netCDF4's NumPy 2.5 deprecation warning on every write.
+    ds.to_netcdf(
+        directory / f"DWD_{time_step.strftime('%Y%m%d%H%M')}.nc", engine="h5netcdf"
+    )
 
 
 def populate_input_directory(directory, nowcast_time=NOWCAST_TIME):
@@ -327,7 +347,7 @@ class TestForecastValues:
 
         assert finite.size > 0
         assert finite.min() >= 0.0
-        # Ratios stay below 0.85 and clearsky is a flat 800 W/m2.
+        # Ratios are clipped at 0.9 and clearsky is a flat 800 W/m2.
         assert finite.max() <= CLEARSKY
 
     def test_no_infinite_values_are_written(self, deterministic_run):
@@ -437,7 +457,10 @@ def pvlib_run(tmp_path_factory):
         xr.Dataset(
             {"sds": (["lat", "lon"], cloud_field(shape, -i) * CLEARSKY)},
             coords={"lat": LATITUDES, "lon": LONGITUDES},
-        ).to_netcdf(input_directory / f"DWD_{time_step.strftime('%Y%m%d%H%M')}.nc")
+        ).to_netcdf(
+            input_directory / f"DWD_{time_step.strftime('%Y%m%d%H%M')}.nc",
+            engine="h5netcdf",
+        )
 
     config = build_config(input_directory, output_directory)
     result = run_nowcast(

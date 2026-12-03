@@ -94,7 +94,9 @@ def write_input_file(make_gridded_dataset):
     def _write(path, latitudes, longitudes, sds=None, sds_cs=None):
         ds = make_gridded_dataset(latitudes, longitudes, sds=sds, sds_cs=sds_cs)
         path.parent.mkdir(parents=True, exist_ok=True)
-        ds.to_netcdf(path)
+        # h5netcdf writes the same NETCDF4 format the default engine reads, but
+        # without netCDF4's NumPy 2.5 deprecation warning on every write.
+        ds.to_netcdf(path, engine="h5netcdf")
         return path
 
     return _write
