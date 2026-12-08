@@ -668,7 +668,7 @@ def save_forecast(
     else:
         output_path = os.path.join(nowcast_config.nowcast_directory, filename)
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        ds.to_netcdf(output_path, encoding={"time": time_encoding})
+        ds.to_netcdf(output_path, engine="h5netcdf", encoding={"time": time_encoding})
 
     return filename
 
@@ -706,7 +706,7 @@ def save_forecast_to_s3(
         fs = _build_s3_filesystem(s3_config)
         # Write to BytesIO buffer first
         buffer = BytesIO()
-        dataset.to_netcdf(buffer, encoding={"time": time_encoding})
+        dataset.to_netcdf(buffer, engine="h5netcdf", encoding={"time": time_encoding})
         buffer.seek(0)
 
         # Upload to S3

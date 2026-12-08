@@ -11,9 +11,9 @@ authors = [
 dependencies = [
     "xarray>=2023.5.0",
     "numpy>=1.24.3",
-    "netcdf4==1.7.2",
-    "h5py==3.12.1",
-    "h5netcdf==1.6.1",
+    "netcdf4>=1.7.2",
+    "h5py>=3.12.1",
+    "h5netcdf>=1.6.1",
     "requests>=2.31.0",
     "pvlib>=0.10.0",
     "pysteps>=1.7.0",
